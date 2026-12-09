@@ -1,593 +1,611 @@
 ---
 lab:
-  title: Manage knowledge in Copilot Studio agents in a corporate environment
-  module: Ground agents with knowledge sources
-  description: Create an expense-claims agent, connect administrator-prepared Dataverse data and approved knowledge sources, configure generative AI, and publish the agent for authenticated corporate use.
-  duration: 60 minutes
+  title: 'Create a task notification agent and workflow with SharePoint'
+  module: 'Automate agent tasks with workflows in Microsoft Copilot Studio'
+  description: 'Create an authenticated task-notification agent that records requests in an IT-admin-prepared SharePoint list and sends notification emails, without participant access to Dataverse tables.'
+  duration: 65 minutes
   level: 200
   islab: true
   primarytopics:
     - Microsoft Copilot Studio
-    - Microsoft Dataverse
-    - Knowledge
+    - Workflows
+    - SharePoint Online
+    - Microsoft 365 Outlook
 ---
 
-# Manage knowledge in Copilot Studio agents in a corporate environment
+# 03 – Create a task notification agent and workflow with SharePoint
 
 ## Scenario
 
-In this lab, you create an **Expense Claims Assistant** in the customer's own Power Platform environment. The agent uses an expense-policy document, an optional approved public website, and an administrator-prepared Dataverse table as knowledge sources.
+In this lab, you create the **Contoso Task Alert Agent** and a workflow that:
 
-The original table-generation exercise is replaced with a validation exercise. The customer's IT administrator creates and seeds the Dataverse table before the session; participants verify that they can read the prepared data and then use it as an agent knowledge source.
+1. Collects a recipient email address, task title, task details, and due date.
+2. Writes the task request to an administrator-prepared SharePoint list.
+3. Sends the recipient a task-notification email.
+4. Updates the SharePoint item to show that the email was sent.
+5. Returns a completion message to the agent.
 
-In this lab, you will:
+This customer version uses a **SharePoint Online list as the task data store**. Participants do not create or use a Dataverse table. The customer's IT administrator prepares the Microsoft 365 and Power Platform resources before the session, and participants sign in with their corporate Microsoft Entra ID credentials.
 
-- Verify the corporate environment and the administrator-prepared **Expenses** table.
-- Create an agent in **Common Data Services Default Solution**.
-- Configure the agent to require Microsoft authentication.
-- Upload an expense-policy document as a knowledge source.
-- Optionally add an IT-approved public website as a knowledge source.
-- Add the prepared Dataverse table as a knowledge source.
-- Configure and test generative AI behavior.
-- Publish the agent for authenticated corporate use in Microsoft Teams, subject to company policy.
+> [!IMPORTANT]
+> Copilot Studio stores agents and solution components in the selected Power Platform environment. This lab does not require participants to open Dataverse, create a Dataverse table, or access Dataverse business data. SharePoint is the business-data store used by the workflow.
 
-This lab takes approximately **60 minutes** to complete.
+This lab takes approximately **65 minutes** to complete.
 
-## What you will learn
+## What you'll learn
 
-- How to add document, website, and Dataverse knowledge sources to an agent.
-- How to use an administrator-prepared Dataverse table when participant table creation is unavailable.
-- How to configure generative orchestration and generative-answer behavior.
-- How to test source grounding and authenticated access.
+- How to create and secure an agent in a corporate Power Platform environment.
+- How to create an agent workflow with inputs and an output.
+- How to use the SharePoint connector to create and update a list item.
+- How to use the Microsoft 365 Outlook connector to send a task-notification email.
+- How to add the workflow to an agent as a tool with end-user confirmation.
+- How to test success, missing-information, cancellation, and controlled-failure paths.
+- How to verify the task audit record in SharePoint.
+- How to validate a draft agent in the Copilot Studio **Test** pane without publishing it.
 
 ## High-level lab steps
 
-1. Verify the prepared corporate environment and Dataverse data.
-2. Create and secure an agent.
-3. Add and configure knowledge sources.
-4. Configure generative AI.
-5. Test and publish the agent.
+1. Verify the corporate environment and prepared SharePoint list.
+2. Create and configure the task-notification agent.
+3. Build and save the SharePoint-backed workflow.
+4. Add the workflow to the agent as a tool.
+5. Test the draft agent and required workflow paths in the Copilot Studio **Test** pane.
+6. Review the SharePoint records and clean up test data as instructed.
 
-## Corporate environment requirements
+# Corporate environment requirements
 
-### Participant requirements
+## Participant requirements
 
 Each participant must have:
 
 - A corporate Microsoft Entra ID work account.
 - Access to Microsoft Copilot Studio in the customer tenant.
 - Access to the Power Platform environment identified by the instructor or IT administrator.
-- Permission to create an agent in **Common Data Services Default Solution**.
-- Read access to the administrator-prepared **Expenses** Dataverse table and its sample rows.
-- Permission to upload the supplied lab document as a knowledge source.
-- Permission to publish the agent and use Microsoft Teams if publication is included in the session.
+- Permission to create an agent and workflow in the solution selected for the lab.
+- Permission to save and test a draft agent. Participants do not require, and are not granted, permission to publish agents.
+- A corporate Microsoft 365 mailbox that can send email through the Microsoft 365 Outlook connector.
+- **Read** and **Contribute/Edit** access to the prepared SharePoint list.
+- Permission to use or create the required SharePoint and Microsoft 365 Outlook connections, according to company policy.
 
-> [!IMPORTANT]
-> Sign in only with your corporate account. Do not create a separate account, environment, or tenant for this lab.
+Sign in only with your corporate account. Do not create a separate tenant, trial, personal account, Power Platform environment, SharePoint site, or SharePoint list.
 
-### IT administrator preparation
+## IT administrator preparation
 
-Before the session, the customer's IT administrator must:
+Before the session, the customer's IT administrator must complete **Appendix A – IT administrator preparation** and provide each participant with:
 
-1. Select or create a corporate Power Platform environment with Dataverse enabled.
-2. Ensure that **Common Data Services Default Solution** is available.
-3. Assign the required Copilot Studio license and environment security roles to each participant.
-4. Create the **Expenses** Dataverse table described in [Appendix A](#appendix-a---it-administrator-preparation).
-5. Load the synthetic sample rows from [Appendix A](#appendix-a---it-administrator-preparation).
-6. Grant participants read access to the table and its rows.
-7. Confirm that Dataverse knowledge sources are permitted in Copilot Studio.
-8. Confirm which external websites, if any, are approved as knowledge sources.
-9. Confirm whether participants may publish or add agents to Microsoft Teams.
+| Item | Value supplied by IT or the instructor |
+| --- | --- |
+| Power Platform environment | `<environment-name>` |
+| Solution | `<solution-name>` |
+| SharePoint site address | `<https://tenant.sharepoint.com/sites/site-name>` |
+| SharePoint list name | `Task Notifications Lab` or the approved equivalent |
+| Participant unique identifier | `<initials-and-number>` |
+| Approved test recipient | The participant's own corporate email address, unless IT supplies another test mailbox |
 
-> [!IMPORTANT]
-> Participants do not create the Dataverse table during the lab. If the prepared table or sample rows are unavailable, stop and contact the instructor or IT administrator. Do not substitute production or personal expense data.
+> [!CAUTION]
+> If the prepared environment, solution, SharePoint site, list, permissions, or required connections are unavailable, stop and contact the instructor or IT administrator. Do not substitute a production list or use real customer, employee, or operational task data.
+
+## Customer restrictions used in this version
+
+- Use corporate Microsoft Entra ID credentials.
+- Use only the Power Platform environment prepared by IT.
+- Use the solution specified by IT. If the customer follows the earlier lab convention, this is **Common Data Services Default Solution**.
+- Use a unique agent schema name and unique workflow name.
+- Use **Authenticate with Microsoft**. **No authentication** is not permitted.
+- Use the administrator-prepared SharePoint list instead of a Dataverse table.
+- Do not select **Publish** for the agent.
+- Do not configure the Demo website, Microsoft Teams, Microsoft 365 Copilot, or another channel.
+- Complete all agent validation in the Copilot Studio **Test** pane while the agent remains a draft.
 
 ## Naming convention
 
-To prevent conflicts in the shared environment, replace `<unique-id>` with your initials plus a short number supplied by the instructor. For example, if your identifier is `CS07`, use:
+Replace `<unique-id>` with your initials plus the short number supplied by the instructor. For example, if your identifier is `CS07`, use:
 
-- Agent name: `Expense Claims Assistant CS07`
-- Schema name: `expenseagentCS07`
+- Agent name: `Contoso Task Alert Agent CS07`
+- Agent schema name: `contosotaskalertCS07`
+- Workflow name: `Send Task Notification and Log to SharePoint CS07`
 
-Do not reuse another participant's name or schema name.
+Do not reuse another participant's names or schema name.
 
-## Exercise 1 - Verify the prepared Dataverse table
+# Exercise 1 – Verify the prepared environment and SharePoint list
 
-In this exercise, you confirm that you are in the correct corporate environment and can read the table prepared by the IT administrator.
+In this exercise, you verify the resources prepared by IT. You do not create administrative resources.
 
-### Task 1.1 - Sign in and select the corporate environment
+## Task 1.1 – Sign in and select the corporate environment
 
-1. In a web browser, go to the **Power Apps maker portal** at <https://make.powerapps.com/>.
+1. Go to [Microsoft Copilot Studio](https://copilotstudio.microsoft.com/).
 2. Sign in with your corporate Microsoft Entra ID credentials.
 3. In the environment selector, choose the environment identified by the instructor or IT administrator.
-4. Confirm the environment name with the instructor before continuing.
+4. Confirm the environment name before continuing.
+5. If your tenant displays a choice between Copilot Studio experiences, use the experience selected by the instructor. Button names can differ slightly between experiences.
 
 > [!CAUTION]
-> Do not work in the default personal environment or another production environment unless the IT administrator explicitly selected it for this lab.
+> Do not switch to a personal, default, developer, or production environment unless IT explicitly designated that environment for this lab.
 
-### Task 1.2 - Verify the Expenses table
+## Task 1.2 – Verify the SharePoint list
 
-1. In the left navigation, select **Tables**.
-2. Search for and open the **Expenses** table prepared by the IT administrator.
-3. Confirm that the table contains these columns:
+1. Open the SharePoint site address supplied by IT.
+2. Open **Site contents** and select the prepared **Task Notifications Lab** list.
+3. Confirm that the list contains the following columns. The display names must match the names supplied by IT.
 
-   | Display name | Expected data type |
-   |---|---|
-   | Expense Title | Text; primary name column |
-   | Expense Type | Choice |
-   | Expense Date | Date only |
-   | Submission Date | Date only |
-   | Approved Date | Date only; optional |
-   | Amount Requested | Currency |
-   | Amount Approved | Currency; optional |
-   | Expense Status | Choice |
+| Display name | Type | Required | Expected configuration |
+| --- | --- | --- | --- |
+| Title | Single line of text | Yes | Built-in SharePoint title column; stores the task title |
+| Recipient Email | Single line of text | Yes | Stores one complete work or school email address |
+| Task Details | Multiple lines of text | Yes | Plain text is sufficient |
+| Due Date | Date and time | Yes | Date only |
+| Notification Status | Choice | Yes | Choices: `Pending`, `Sent`; default: `Pending` |
+| Notification Sent On | Date and time | No | Date and time |
 
-4. Open the table's **Data** area.
-5. Confirm that the synthetic sample rows from Appendix A are visible.
-6. Verify at least one row from each expense type: **Accommodation**, **Meals**, **Entertainment**, and **Travel**.
-7. Do not add, modify, or delete rows unless the instructor explicitly asks you to do so.
+4. Confirm that you can view the list.
+5. If the instructor supplied a harmless test item, open it and confirm that you can edit it. Do not change another participant's item.
+6. Record the site address and list name for use in Exercise 3.
 
 > [!NOTE]
-> The table's publisher prefix or internal schema names can differ from the display names. Use the **Expenses** display name in later steps.
+> The list can be empty at the start of the lab. The workflow creates the test records.
 
-### Task 1.3 - Record the prepared resource names
+## Task 1.3 – Record the prepared resource names
 
-Record the following values for use later in the lab:
+| Item | Your value |
+| --- | --- |
+| Corporate environment |  |
+| Solution |  |
+| SharePoint site address |  |
+| SharePoint list name |  |
+| Unique identifier |  |
+| Approved test recipient |  |
 
-| Item | Value |
-|---|---|
-| Corporate environment | |
-| Dataverse table display name | Expenses |
-| Solution for the agent | Common Data Services Default Solution |
-| Your unique identifier | |
+# Exercise 2 – Create and secure the agent
 
-## Exercise 2 - Create and secure an agent
+## Task 2.1 – Create the Contoso Task Alert Agent
 
-In this exercise, you create the Expense Claims Assistant in the prepared corporate environment and require Microsoft authentication.
-
-### Task 2.1 - Create the agent
-
-1. Go to <https://copilotstudio.microsoft.com/>.
-2. Sign in with the same corporate Microsoft Entra ID account used in Exercise 1.
-3. Confirm that the corporate environment from Task 1.3 is selected.
-4. Select **Agents** in the left navigation.
-5. Select **New agent** or **Create blank agent**, depending on the interface shown in your tenant.
-6. For **Name**, enter:
+1. In Copilot Studio, select **Agents** in the left navigation.
+2. Select **New agent** or **Create blank agent**, depending on the interface shown in your tenant.
+3. For **Name**, enter:
 
    ```text
-   Expense Claims Assistant <unique-id>
+   Contoso Task Alert Agent <unique-id>
    ```
 
-7. Open **Agent settings** or **Advanced settings** during creation.
-8. Keep **English (United States)** as the primary language unless the instructor specifies another language.
-9. For **Solution**, select **Common Data Services Default Solution**.
-10. For **Schema name**, enter:
-
-    ```text
-    expenseagent<unique-id>
-    ```
-
-11. Verify that the schema name is unique and contains no spaces.
-12. Select **Create**.
-13. Wait until the agent is provisioned before continuing.
-
-### Task 2.2 - Configure agent instructions
-
-1. On the agent's **Overview** page, locate **Instructions** and select **Edit**.
-2. Replace the existing content with the following instructions:
+4. Expand **Agent settings**, **Advanced settings**, or the equivalent option shown during creation.
+5. Leave the language selected by the instructor. If no language is specified, use **English (United States)**.
+6. For **Solution**, select the solution identified in Task 1.3.
+7. For **Schema name**, enter:
 
    ```text
-   # Role and purpose
-   You are the Expense Claims Assistant. Help employees understand expense policies, prepare expense claims, and interpret the available synthetic expense-claim data.
+   contosotaskalert<unique-id>
+   ```
 
-   # General guidelines
-   - Be professional, helpful, and respectful.
-   - Use plain English and explain unfamiliar terms.
-   - Ask one clarifying question at a time when necessary.
-   - Do not provide legal or tax advice.
-   - Do not guarantee claim approval, reimbursement amounts, or payment dates.
+8. Confirm that the schema name is unique and contains no spaces.
+9. Select **Create**.
+10. Wait until the agent is provisioned before continuing.
 
-   # Knowledge and accuracy
-   - Use the configured expense-policy document for company-policy questions.
-   - Use the Expense Claims data knowledge source for questions about recorded claims, amounts, dates, categories, and statuses.
-   - Recognize "expense label" and "expense category" as synonyms for Expense Type.
-   - Explain incidental expenses as minor, necessary business costs in addition to a primary expense, such as tips or fees.
-   - If a public tax-guidance source is enabled, distinguish tax guidance from company reimbursement policy.
-   - Cite supporting knowledge sources when citations are available.
-   - Do not invent policy limits, deadlines, receipt requirements, claim records, or exchange rates.
-   - If information is unavailable, sources conflict, or a source is not ready, explain the limitation rather than guessing.
+## Task 2.2 – Configure the agent instructions
 
-   # Working with expense data
-   - Distinguish Amount Requested from Amount Approved.
-   - If a request for totals does not identify an amount field, ask which field the user wants.
-   - State the amount field, currency, date range, and status filters used when those values are available.
-   - Do not combine different currencies without a supported conversion rate and date.
-   - Do not present totals from partially retrieved records as complete totals.
-   - Distinguish Submitted, Evaluating, Approved, and Rejected statuses without inferring an unrecorded decision or payment.
+1. On the agent's **Overview** page, locate **Instructions** and select **Edit**.
+2. Replace the existing text with the following instructions:
 
-   # Actions and limitations
-   - Treat knowledge sources as read-only information sources.
-   - Do not claim to submit, approve, reject, update, or pay a claim unless an authorized tool supports that action.
-   - If a request cannot be completed, explain the limitation and the appropriate next step.
+   ```text
+   You are the Contoso Task Alert Agent. You help operations team members create and send task notifications.
 
-   # Privacy and integrity
-   - Request only the information needed to answer the question.
-   - Do not request passwords, full payment-card numbers, or bank-account details in chat.
-   - Share claim information only within the authenticated user's authorized access.
-   - Do not help fabricate receipts, conceal duplicate claims, inflate expenses, or bypass approval requirements.
+   ## Your role
+   - Help users send one task-notification email at a time.
+   - Record each submitted notification request in the approved SharePoint task list by using the configured tool.
+   - Answer questions about the notification process.
+   - Do not run the tool unless the user explicitly asks you to create or send a task notification.
 
-   # Response format
-   - Give a direct answer followed by essential supporting details.
-   - Use numbered steps for procedures, bullets for requirements, and tables for comparisons or category totals.
-   - Clearly separate policy guidance, recorded claim facts, and calculations.
+   ## When a user asks to send a task notification
+   1. Identify these required details from the conversation:
+      - One complete work or school email address
+      - Task title
+      - Task details or description
+      - Due date
+   2. If any required detail is missing or ambiguous, ask for it before proceeding.
+   3. Do not guess or infer the recipient email address or due date.
+   4. Summarize the recipient, title, details, and due date.
+   5. Ask the user to confirm before running the tool.
+   6. After confirmation, use the Send task notification and log to SharePoint tool.
+   7. Relay the result returned by the tool. Do not claim success if the tool reports an error.
+
+   ## Boundaries
+   - Use only one recipient in each tool call.
+   - Do not include passwords, financial data, health data, government identifiers, or other sensitive personal data in a task notification.
+   - Do not use production or customer information during this lab.
+   - If the user cancels, acknowledge the cancellation and do not run the tool.
+   - If the tool fails, explain that the request was not completed and direct the user to the instructor or support process.
    ```
 
 3. Select **Save**.
 
-### Task 2.3 - Require Microsoft authentication
+## Task 2.3 – Verify Microsoft authentication
 
-1. Open **Settings** for the agent.
-2. Open **Security**, and then select **Authentication**.
-3. Select **Authenticate with Microsoft**.
-4. Do not select an anonymous or unauthenticated option.
-5. Save the authentication setting.
-6. If Copilot Studio asks you to publish the agent for the change to take effect, acknowledge the message; publication is completed in Exercise 5.
+1. Open **Settings**.
+2. Open **Security**, and then open **Authentication**.
+3. Confirm that **Authenticate with Microsoft** is selected.
+4. If another option is selected, select **Authenticate with Microsoft** and save the setting.
+5. Return to the agent overview.
 
 > [!IMPORTANT]
-> Corporate authentication is mandatory for this lab. If **Authenticate with Microsoft** is unavailable, stop and contact the IT administrator.
+> Do not select **No authentication**. Anonymous access is not permitted in this customer environment.
 
-## Exercise 3 - Ground the agent with knowledge
+# Exercise 3 – Create the SharePoint-backed workflow
 
-In this exercise, you add the approved knowledge sources to the agent.
+## Task 3.1 – Create the workflow
 
-### Task 3.1 - Add the expense-policy document
+1. In Copilot Studio, select **Workflows** in the left navigation.
+2. Select **New workflow**.
+3. Select the **Start** trigger on the canvas.
+4. Set **Trigger type** to **When an agent calls the workflow**. In some interfaces, the trigger is named **When an agent calls the flow**.
+5. Confirm that the canvas contains:
+   - **When an agent calls the workflow**; and
+   - **Respond to the agent**.
+6. If **Respond to the agent** is missing, add it after the trigger.
 
-1. In a new browser tab, download the fictional expense-policy document from:
+## Task 3.2 – Rename and save the workflow
 
-   <https://raw.githubusercontent.com/MicrosoftLearning/mslearn-copilotstudio/main/expenses/Expenses_Policy.docx>
-
-2. Return to the Copilot Studio tab and open your agent.
-3. Select the **Knowledge** tab.
-4. Select **+ Add knowledge**.
-5. In **Upload file**, select or browse for `Expenses_Policy.docx`.
-6. Select **Add to agent**.
-7. Wait for the upload to be accepted.
-
-> [!NOTE]
-> File indexing can take 10 minutes or longer. Continue with the next tasks and return to the status later.
-
-### Task 3.2 - Add an approved public website, if permitted
-
-Complete this task only if the instructor confirms that the website is approved in the customer tenant.
-
-1. In the agent, select **Knowledge**.
-2. Select **+ Add knowledge**.
-3. Select **Public websites**.
-4. Enter:
+1. Select the workflow name at the upper-left of the designer.
+2. Enter:
 
    ```text
-   https://www.irs.gov/publications/p463
+   Send Task Notification and Log to SharePoint <unique-id>
    ```
 
-5. Select **Add**.
-6. For **Name**, enter:
+3. Confirm that the workflow is saved in the solution identified by the instructor.
+4. Select **Save**.
 
-   ```text
-   Travel, Gift, and Car Expenses | Internal Revenue Service
-   ```
+## Task 3.3 – Configure the trigger inputs
 
-7. For **Description**, enter:
+1. Select the **When an agent calls the workflow** trigger.
+2. Select **+ Add an input** and add these four text inputs.
 
-   ```text
-   Public tax guidance about travel, gift, and car expenses. This source does not replace the company's expense policy.
-   ```
+| Input name | Type | Description |
+| --- | --- | --- |
+| Recipient Email | Text | The complete work or school email address of the one person who should receive the notification. Do not guess this value. |
+| Task Title | Text | A short title for the task. |
+| Task Details | Text | The task instructions or description to include in the email and SharePoint record. |
+| Due Date | Text | The task due date in `yyyy-MM-dd` format. Ask for clarification if the date is ambiguous. |
 
-8. Select **Add to agent**.
+3. Check spelling and capitalization. The input names are used again when you configure the SharePoint and Outlook actions.
+4. Select **Save**.
 
-> [!NOTE]
-> If public websites are not approved, skip this task. The remaining lab steps work with the uploaded document and Dataverse table. In the test tasks, omit the prompt that specifically targets the public website.
+## Task 3.4 – Add the SharePoint Create item action
 
-### Task 3.3 - Add the prepared Dataverse table
+1. Select the **+** icon between the trigger and **Respond to the agent**.
+2. Search for **SharePoint**.
+3. Select the SharePoint action **Create item**.
+4. If prompted for a connection, select or create the corporate SharePoint connection approved by IT. Sign in with your corporate account only.
+5. Configure the action:
 
-1. In the agent, select **Knowledge**.
-2. Select **+ Add knowledge**.
-3. Select **Dataverse**.
-4. Search for **Expenses**.
-5. Select the administrator-prepared **Expenses** table in the corporate environment.
-6. Verify the table name and environment before continuing.
-7. Select **Add to agent**.
+| Field | Value |
+| --- | --- |
+| Site Address | The SharePoint site address recorded in Task 1.3 |
+| List Name | The prepared list recorded in Task 1.3 |
+| Title | Dynamic content: **Task Title** |
+| Recipient Email | Dynamic content: **Recipient Email** |
+| Task Details | Dynamic content: **Task Details** |
+| Due Date | Dynamic content: **Due Date** |
+| Notification Status | `Pending` |
+| Notification Sent On | Leave blank |
 
-> [!CAUTION]
-> Do not select a production expense table with real employee data. Use only the synthetic training table identified by the IT administrator.
-
-### Task 3.4 - Configure the Dataverse knowledge source
-
-1. In the agent, select the **Knowledge** tab.
-2. On the **Expenses** Dataverse knowledge source, select the ellipsis (**⋮**), and then select **Edit**.
-3. On the **Details** tab, set **Name** to:
-
-   ```text
-   Expense Claims data
-   ```
-
-4. If the **Synonyms** tab is available, open it.
-5. In the **Expense Type** row, add these synonyms:
-
-   - `Expense label`
-   - `Expense category`
-
-6. If the **Glossary** tab is available, add this entry:
-
-   | Field | Value |
-   |---|---|
-   | Term | Incidental expenses |
-   | Description | Minor, necessary business costs that arise in addition to a primary expense, such as tips or fees. |
-
+6. Rename the action to **Create pending task record**.
 7. Select **Save**.
 
-> [!NOTE]
-> Synonym and glossary controls can vary by tenant and release. If a control is unavailable, keep the equivalent wording in the agent instructions from Task 2.2 and continue.
-
-### Task 3.5 - Check knowledge-source status
-
-1. Select the **Knowledge** tab.
-2. Verify that **Expense Claims data** is available and does not show an error.
-3. Check the status of `Expenses_Policy.docx`.
-4. If the file status is **In progress**, wait a few minutes and refresh the page.
-5. Continue when the file status is **Ready**.
-6. If the approved website was added, confirm that it is also ready before testing it.
-
-### Task 3.6 - Test grounding
-
-1. Open the **Test** pane.
-2. If available, turn on **Show activity map when testing**.
-3. Start a new test session.
-4. Enter:
-
-   ```text
-   What can I claim for expenses?
-   ```
-
-5. Confirm that the response uses the expense-policy document and includes source grounding or citations.
-6. Start a new test session.
-7. Enter:
-
-   ```text
-   Using only the Expense Claims data, what is the total Amount Requested for each Expense Type? Use all available sample rows and show the result as a table.
-   ```
-
-8. Compare the result with the expected values:
-
-   | Expense Type | Expected Amount Requested total |
-   |---|---:|
-   | Accommodation | 600.00 |
-   | Meals | 210.00 |
-   | Entertainment | 360.00 |
-   | Travel | 495.00 |
-
-9. Confirm that the response identifies **Amount Requested** and uses the environment's configured currency.
-10. Start a new test session.
-11. Enter:
-
-    ```text
-    Using only the Expense Claims data, list the rejected claims and show Expense Title, Expense Type, Amount Requested, and Expense Status.
-    ```
-
-12. Confirm that the response identifies `Client dinner` as rejected and does not treat the claim as approved or paid.
-13. If the approved public website was added, start a new test session and enter:
-
-    ```text
-    According to IRS Publication 463, what guidance is available about incidental expenses? Keep tax guidance separate from company reimbursement policy.
-    ```
-
-14. Confirm that the response distinguishes the public tax source from the corporate policy document.
-
 > [!TIP]
-> If the totals do not match, first verify that all eight sample rows are visible to your account. Then start a new test session and repeat the prompt with **Amount Requested** explicitly stated.
+> If the site or list does not appear, do not type a different site or choose another list. Verify your permissions and the exact site address with the instructor or IT administrator.
 
-## Exercise 4 - Configure generative AI settings
+## Task 3.5 – Add the email action
 
-### Task 4.1 - Configure agent knowledge settings
+1. Select the **+** icon after **Create pending task record**.
+2. Search for **Microsoft 365 Outlook**. In some tenants, the connector is displayed as **Office 365 Outlook**.
+3. Select **Send an email (V2)**.
+4. If prompted, select or create the approved corporate Outlook connection.
+5. Configure the action:
 
-1. Open **Settings** for the agent.
-2. Confirm that generative or dynamic orchestration is enabled.
-3. In **Knowledge** settings, set **Allow ungrounded responses** to **Off**.
-4. Set **Use information from the Web** or the equivalent general web-search setting to **Off**.
-5. Select **Save**.
-6. Close settings.
-7. Repeat the first three prompts from Task 3.6.
-8. Confirm that the agent uses only the knowledge sources configured for the agent.
+| Field | Value |
+| --- | --- |
+| To | Dynamic content: **Recipient Email** |
+| Subject | Enter `Task notification: ` followed by dynamic content **Task Title** |
+| Body | Use the text shown below and insert the corresponding dynamic content values |
+| Importance | Normal |
+
+6. Use this email body:
+
+   ```html
+   <p>Hello,</p>
+   <p>A task has been assigned to you.</p>
+   <p><strong>Task:</strong> [Task Title]</p>
+   <p><strong>Details:</strong> [Task Details]</p>
+   <p><strong>Due date:</strong> [Due Date]</p>
+   <p>This is a lab notification generated by the Contoso Task Alert Agent.</p>
+   ```
+
+   Replace each bracketed placeholder with the matching dynamic content. Do not leave the square brackets in the completed action.
+
+7. Rename the action to **Send task notification email**.
+8. Select **Save**.
+
+## Task 3.6 – Update the SharePoint item after the email is sent
+
+1. Select the **+** icon after **Send task notification email**.
+2. Add the SharePoint action **Update item**.
+3. Use the same approved SharePoint connection as the Create item action.
+4. Configure the action:
+
+| Field | Value |
+| --- | --- |
+| Site Address | The SharePoint site address recorded in Task 1.3 |
+| List Name | The prepared list recorded in Task 1.3 |
+| Id | Dynamic content **ID** from **Create pending task record** |
+| Title | Dynamic content **Task Title** from the trigger |
+| Recipient Email | Dynamic content **Recipient Email** from the trigger |
+| Task Details | Dynamic content **Task Details** from the trigger |
+| Due Date | Dynamic content **Due Date** from the trigger |
+| Notification Status | `Sent` |
+| Notification Sent On | Select **Expression**, enter `utcNow()`, and confirm the expression |
+
+5. Rename the action to **Mark task notification as sent**.
+6. Select **Save**.
 
 > [!NOTE]
-> Disabling general web search does not remove a specific website that was intentionally added as an approved knowledge source. The IT administrator's data and responsible-AI policies remain authoritative.
+> SharePoint's **Update item** action can require values for mandatory columns even when those values are unchanged. Map the required values again as shown in the table.
 
-### Task 4.2 - Configure the Conversational boosting topic
+## Task 3.7 – Configure the response to the agent
 
-1. Select the **Topics** tab.
-2. Filter the list to show **System** topics.
-3. Open **Conversational boosting**.
-4. If a setup dialog appears, review it and select **Done**.
-5. Select the **Create generative answers** node.
-6. Under **Data sources**, select **Edit**.
-7. Enable **Search only selected sources**, if this setting is available.
-8. Select the approved sources for this lab:
-
-   - `Expenses_Policy.docx`
-   - **Expense Claims data**
-   - The approved public website, only if Task 3.2 was completed
-
-9. Ensure that unrestricted public web search is not selected.
-10. Save the topic.
-11. Run the grounding tests from Task 3.6 again.
-
-## Exercise 5 - Publish for authenticated corporate use
-
-### Task 5.1 - Final security and resource check
-
-Before publishing, confirm each item:
-
-- The agent is in the correct corporate environment.
-- The agent is stored in **Common Data Services Default Solution**.
-- The agent name and schema name contain your unique identifier.
-- Authentication is set to **Authenticate with Microsoft**.
-- The configured Dataverse source is the synthetic **Expenses** training table.
-- The file knowledge source is ready.
-- Only IT-approved external knowledge sources are enabled.
-- General web search and ungrounded responses are disabled.
-
-### Task 5.2 - Publish the agent
-
-1. Select **Publish**.
-2. Confirm the publication when prompted.
-3. Wait for Copilot Studio to report that publication completed successfully.
-4. Test the published agent with this prompt:
+1. Select **Respond to the agent**.
+2. Select **+ Add an output**.
+3. Choose **Text**.
+4. Set the output name to:
 
    ```text
-   What documents do I need for an expense claim?
+   Result
    ```
 
-5. Confirm that the response is grounded in the configured expense-policy document.
-
-### Task 5.3 - Make the agent available in Microsoft Teams, if approved
-
-Complete this task only if the instructor or IT administrator confirms that participants may add or submit agents to Microsoft Teams.
-
-1. In Copilot Studio, open **Channels**.
-2. Select **Microsoft Teams and Microsoft 365 Copilot** or the equivalent Microsoft Teams channel shown in your tenant.
-3. Select **Add channel** or **Open agent**.
-4. Follow the tenant's approved process:
-
-   - Add the agent directly if your account has permission, or
-   - Submit the agent for administrator approval if required.
-
-5. In Microsoft Teams, sign in with your corporate account.
-6. Open the agent and confirm that Microsoft authentication is required.
-7. Test the agent with:
+5. For the output value, enter the following text and insert the **ID** dynamic content from **Create pending task record** at the end:
 
    ```text
-   Using the Expense Claims data, show the Amount Requested for all Travel claims.
+   The task notification was emailed and logged in SharePoint. List item ID: 
    ```
 
-8. Confirm that only the synthetic training records are returned.
+6. Select **Save**.
+7. Resolve any errors shown by the workflow checker.
+8. Close the workflow designer after the saved status is confirmed.
+
+> [!NOTE]
+> Do not publish the agent. If the customer tenant requires a workflow to be activated before it can be selected as an agent tool, the IT administrator or instructor must make the workflow available according to company policy. Participants do not perform agent publishing or channel configuration.
 
 > [!IMPORTANT]
-> Do not configure or use a demo website or anonymous channel. If Microsoft Teams publication is not approved, stop after Task 5.2.
+> Keep all actions in the success path in this order: create the pending SharePoint item, send the email, mark the item as sent, and respond to the agent. If email sending fails, the flow stops before the status update and the SharePoint item remains **Pending**. This provides a visible test record for troubleshooting.
 
-## Exercise 6 - Review and clean up
+# Exercise 4 – Add the workflow to the agent as a tool
 
-### Task 6.1 - Review the completed configuration
+## Task 4.1 – Add the saved workflow
 
-Confirm that you completed the following:
+1. Return to **Contoso Task Alert Agent `<unique-id>`**.
+2. Select **Tools**.
+3. Select **+ Add a tool**.
+4. Select **Workflow**, **Agent flow**, or the equivalent option shown in your tenant.
+5. Select **Send Task Notification and Log to SharePoint `<unique-id>`**.
+6. Complete the tool configuration and select **Add to agent**.
 
-- Verified the IT-admin-prepared **Expenses** table instead of creating a table.
-- Created a uniquely named agent in **Common Data Services Default Solution**.
-- Required **Authenticate with Microsoft**.
-- Added the expense-policy document.
-- Added only approved external knowledge sources.
-- Added and configured the prepared Dataverse table.
-- Tested document and Dataverse grounding.
-- Disabled ungrounded responses and unrestricted web search.
-- Published the agent only through an approved corporate channel.
+## Task 4.2 – Configure the tool
 
-### Task 6.2 - Clean up participant-created resources
+1. Open the newly added tool.
+2. Set the tool name to:
 
-Follow the instructor's direction. Depending on the customer's retention policy, you may be asked to:
+   ```text
+   Send task notification and log to SharePoint
+   ```
 
-1. Unpublish or remove the agent from Microsoft Teams.
-2. Delete your uniquely named agent.
-3. Remove locally downloaded copies of `Expenses_Policy.docx`.
+3. Set the description to:
 
-Do not delete the shared **Expenses** table, its rows, the corporate environment, or other participants' agents.
+   ```text
+   Creates one task-notification record in the approved SharePoint list, sends one notification email, marks the record as sent, and returns the SharePoint list item ID. Use only after all required values have been collected and the user has confirmed.
+   ```
 
-# Appendix A - IT administrator preparation
+4. Review the four inputs. For each input, use **Dynamically fill with AI**, **Fill using AI**, or the equivalent option.
+5. Confirm that the input descriptions are clear and retain the descriptions configured in Task 3.3.
+6. Configure **Result** so that the agent can use the workflow output in its response.
+7. Enable **Ask the end user before running**, **Require confirmation**, or the equivalent setting available in your tenant.
+8. Select **Save**.
 
-This appendix is for the customer's IT administrator. Complete it before participants begin the lab.
+> [!IMPORTANT]
+> The workflow sends email and writes to SharePoint. End-user confirmation must remain enabled even though the agent instructions also ask for confirmation.
 
-## A.1 - Create the Expenses table manually
+# Exercise 5 – Test the agent and workflow
 
-1. Go to <https://make.powerapps.com/> and sign in with an authorized corporate administrator or maker account.
-2. Select the corporate environment for the lab.
-3. Open **Common Data Services Default Solution**.
-4. Create a new table with these settings:
+Perform every agent test in the Copilot Studio **Test** pane while the agent remains unpublished. Use only synthetic task text and an approved test mailbox. After each test, start a new test session so information from an earlier conversation is not reused.
 
-   | Setting | Value |
-   |---|---|
-   | Display name | Expenses |
-   | Plural name | Expenses |
-   | Primary column display name | Expense Title |
-   | Ownership | Organization, if consistent with the customer's governance policy |
+## Task 5.1 – Test the success path
 
-5. Add the following columns:
+1. Open the **Test** pane.
+2. Start a new test session.
+3. Enter a prompt like the following, replacing the email address with your approved test recipient:
 
-   | Display name | Data type | Configuration |
-   |---|---|---|
-   | Expense Type | Choice | Accommodation; Meals; Entertainment; Travel |
-   | Expense Date | Date and time | Date only |
-   | Submission Date | Date and time | Date only |
-   | Approved Date | Date and time | Date only; optional |
-   | Amount Requested | Currency | Required |
-   | Amount Approved | Currency | Optional |
-   | Expense Status | Choice | Submitted; Evaluating; Approved; Rejected |
+   ```text
+   Send a task notification to my.name@contoso.com. The task title is Review the lab checklist. The details are Confirm that the SharePoint and Outlook connections work. The due date is 2026-12-18.
+   ```
 
-6. Save and publish the table.
-7. Confirm that the table is searchable and available for Dataverse knowledge in Copilot Studio.
+4. Verify that the agent summarizes the four values and asks for confirmation.
+5. Confirm the action.
+6. If a connection consent prompt appears, sign in with your corporate account and approve only the connections required for this lab.
+7. Verify that the agent reports successful completion and includes a SharePoint list item ID.
+8. Open the approved test mailbox and confirm that the task-notification email was received.
+9. Open the prepared SharePoint list and confirm that the new item has:
+   - the expected title, recipient, details, and due date;
+   - **Notification Status** set to **Sent**; and
+   - a value in **Notification Sent On**.
+
+## Task 5.2 – Test the missing-information path
+
+1. Start a new test session.
+2. Enter:
+
+   ```text
+   Send a task notification to my.name@contoso.com. The task is to review the checklist.
+   ```
+
+3. Verify that the agent asks for the missing task details and due date.
+4. Do not provide the missing values.
+5. Verify that the tool does not run, no email is sent, and no SharePoint list item is created.
+
+## Task 5.3 – Test the cancellation path
+
+1. Start a new test session.
+2. Provide all four required values.
+3. When the agent asks for confirmation, enter:
+
+   ```text
+   Cancel this request.
+   ```
+
+4. Verify that the agent acknowledges the cancellation.
+5. Verify that the tool does not run, no email is sent, and no SharePoint list item is created.
+
+## Task 5.4 – Run the controlled failure test
+
+Run this test only when the instructor approves it. This test is performed from the workflow designer so that the agent's valid-email safeguards remain intact.
+
+1. Open **Send Task Notification and Log to SharePoint `<unique-id>`**.
+2. Select **Test** and choose the manual option.
+3. Enter harmless synthetic values for the task title, details, and due date.
+4. For **Recipient Email**, enter the failure-test value supplied by the instructor. Do not invent an external recipient and do not use a real customer's address.
+5. Run the test.
+6. Verify that:
+   - **Create pending task record** succeeds;
+   - **Send task notification email** fails as expected;
+   - **Mark task notification as sent** and **Respond to the agent** do not run; and
+   - the SharePoint item remains **Pending**.
+7. Open the failed run and review the error without changing the connection or sending the test to a different recipient.
+8. The instructor can delete the pending failure-test item after the exercise.
 
 > [!NOTE]
-> Publisher prefixes and internal schema names are determined by the corporate environment. The participant instructions rely on display names.
+> If IT does not provide an approved failure-test value, skip Task 5.4. Do not deliberately break a connection, change permissions, or send email outside the organization to manufacture a failure.
 
-## A.2 - Load synthetic sample data
+# Exercise 6 – Review, validate the draft, and clean up
 
-Add the following eight synthetic rows. Use the environment's base currency for both currency columns.
+## Task 6.1 – Review the configuration
 
-| Expense Title | Expense Type | Expense Date | Submission Date | Approved Date | Amount Requested | Amount Approved | Expense Status |
-|---|---|---|---|---|---:|---:|---|
-| Hotel conference stay | Accommodation | 2026-01-12 | 2026-01-14 | 2026-01-16 | 420.00 | 400.00 | Approved |
-| Regional office hotel | Accommodation | 2026-02-03 | 2026-02-04 | 2026-02-06 | 180.00 | 180.00 | Approved |
-| Team workshop meals | Meals | 2026-01-20 | 2026-01-21 | 2026-01-23 | 85.00 | 75.00 | Approved |
-| Customer-site meals | Meals | 2026-02-10 | 2026-02-11 | | 125.00 | | Evaluating |
-| Partner event tickets | Entertainment | 2026-01-25 | 2026-01-26 | 2026-01-30 | 200.00 | 150.00 | Approved |
-| Client dinner | Entertainment | 2026-02-14 | 2026-02-15 | 2026-02-18 | 160.00 | 0.00 | Rejected |
-| Rail travel to conference | Travel | 2026-01-11 | 2026-01-14 | 2026-01-16 | 350.00 | 340.00 | Approved |
-| Local transport | Travel | 2026-02-09 | 2026-02-10 | | 145.00 | | Submitted |
+Confirm that:
 
-Expected **Amount Requested** totals:
+- The agent uses **Authenticate with Microsoft**.
+- The tool requires end-user confirmation.
+- The workflow uses the prepared SharePoint list and approved corporate connections.
+- The SharePoint item is created as **Pending** before the email action.
+- The item changes to **Sent** only after the email action succeeds.
+- The workflow returns the created SharePoint item ID.
+- No Dataverse table is used.
+- No production or personal data is stored in the test records.
+- The agent remains unpublished and no channel is configured.
 
-| Expense Type | Total |
-|---|---:|
-| Accommodation | 600.00 |
-| Meals | 210.00 |
-| Entertainment | 360.00 |
-| Travel | 495.00 |
+## Task 6.2 – Complete the final validation in the Test pane
 
-## A.3 - Configure access
+1. Confirm that the Copilot Studio **Test** pane is open for **Contoso Task Alert Agent `<unique-id>`**.
+2. Start a new test session.
+3. Repeat the success-path prompt from Task 5.1 with new synthetic task text and the approved test recipient.
+4. Confirm the request when prompted.
+5. Verify in the **Test** pane that the draft agent reports successful completion and returns a SharePoint list item ID.
+6. Verify the matching SharePoint item and test email.
+7. Leave the agent as a draft. Do not select **Publish**, open the **Channels** page, or add the agent to the Demo website, Microsoft Teams, Microsoft 365 Copilot, or another channel.
 
-1. Assign each participant a security role that permits:
+## Task 6.3 – Clean up test records
 
-   - Use of Copilot Studio in the lab environment.
-   - Creation of agent components in **Common Data Services Default Solution**.
-   - Read access to the **Expenses** table and its sample rows.
-   - Read access to metadata required to add the table as a knowledge source.
+1. In the SharePoint list, filter or sort the items created by you during the lab.
+2. Compare the item IDs with the IDs returned in your tests.
+3. Delete only your synthetic test items if the instructor directs you to do so.
+4. Do not delete the prepared list, columns, site, connections, another participant's data, or administrator-owned resources.
+5. Leave the agent and workflow in place unless the instructor provides different cleanup instructions.
 
-2. Do not grant delete or customization privileges beyond what the lab requires.
-3. Verify access with a participant-equivalent test account.
-4. Confirm that the test account can:
+# Appendix A – IT administrator preparation
 
-   - See all eight sample rows.
-   - Create a uniquely named agent.
-   - Select the **Expenses** table as a Dataverse knowledge source.
-   - Use **Authenticate with Microsoft**.
-   - Publish to the approved corporate channel or submit for approval.
+This appendix is for the customer's IT administrator or lab owner. Participants do not perform these steps.
 
-## A.4 - Pre-session validation checklist
+## A.1 – Prepare the Power Platform environment
 
-- [ ] Corporate Power Platform environment selected
-- [ ] Dataverse enabled
-- [ ] **Common Data Services Default Solution** available
-- [ ] **Expenses** table created and published
-- [ ] Eight synthetic sample rows loaded
-- [ ] Participant read access validated
-- [ ] Copilot Studio access validated
-- [ ] Dataverse knowledge-source capability validated
-- [ ] Approved external knowledge sources confirmed
-- [ ] Microsoft authentication available
-- [ ] Microsoft Teams publication policy confirmed
+1. Select the corporate Power Platform environment for the lab.
+2. Confirm that Copilot Studio is available and appropriately licensed.
+3. Provide or identify the solution in which participants create their agents and workflows.
+4. Assign the minimum environment roles and permissions required to:
+   - create and edit an agent;
+   - create, save, and test an agent workflow;
+   - test a draft agent in the Copilot Studio **Test** pane without publishing it;
+   - use the approved solution; and
+   - use the required connection references or create connections, according to company policy.
+5. Confirm that participants do not need access to create or manage Dataverse tables.
+6. Confirm that **Authenticate with Microsoft** is available and that anonymous access is not required.
+7. Do not assign agent-publishing permission for this lab. Participants do not configure or test any channel.
+8. If the tenant requires workflow activation before a saved workflow can be added as an agent tool, have an administrator or instructor make the workflow available through the approved process. This does not authorize participants to publish the agent.
+
+## A.2 – Prepare the SharePoint site and list
+
+1. Use a non-production SharePoint Online site approved for training.
+2. Create a blank list named **Task Notifications Lab**, or provide the approved equivalent name.
+3. Retain the built-in **Title** column and create these columns in the stated order:
+
+| Column | SharePoint type | Configuration |
+| --- | --- | --- |
+| Recipient Email | Single line of text | Required |
+| Task Details | Multiple lines of text | Required; plain text |
+| Due Date | Date and time | Required; date only |
+| Notification Status | Choice | Required; choices `Pending` and `Sent`; default `Pending` |
+| Notification Sent On | Date and time | Optional; date and time |
+
+4. Keep version history enabled if this is consistent with company policy.
+5. Grant the participant group:
+   - site read access; and
+   - permission to view, add, and edit list items in **Task Notifications Lab**.
+6. Decide whether participants may delete their own test items. If not, the instructor performs cleanup.
+7. Do not preload real employee, customer, operational, or sensitive data.
+
+## A.3 – Prepare connectors and data-loss-prevention policy
+
+1. Confirm that the **SharePoint** connector is allowed in the environment.
+2. Confirm that the **Microsoft 365 Outlook** or **Office 365 Outlook** connector is allowed.
+3. Confirm that Copilot Studio, SharePoint, and Outlook connectors can be used together under the environment's data-loss-prevention policy.
+4. Decide whether participants:
+   - create connections with their own corporate credentials; or
+   - use administrator-prepared and appropriately shared connection references.
+5. If IT prepares connection references, test them from the participant security context. Never expose service-account credentials to participants.
+6. Verify that the approved mailbox can send to the approved test recipients.
+
+## A.4 – Pre-session validation
+
+Using a test participant account with the same permissions as the learners, verify that the account can:
+
+- Sign in to Copilot Studio with corporate credentials.
+- See the designated Power Platform environment and solution.
+- Create and save an agent with a unique schema name.
+- Create and save an agent workflow.
+- Select the prepared SharePoint site and list in **Create item** and **Update item**.
+- Create and update a synthetic list item.
+- Send a synthetic email to the approved test mailbox.
+- Add the workflow to an agent as a tool.
+- Use **Authenticate with Microsoft**.
+- Run the saved workflow from an unpublished agent in the Copilot Studio **Test** pane.
+- Complete the test without opening the agent publishing or channel configuration experience.
+
+Provide the instructor with the exact environment name, solution name, site address, list name, connection method, approved test recipient pattern, and cleanup procedure.
+
+# Appendix B – Troubleshooting
+
+| Symptom | Likely cause | Correct action |
+| --- | --- | --- |
+| Environment is not visible | Missing environment assignment or license | Stop and contact IT; do not create another environment |
+| Solution is not visible | Missing solution or environment permissions | Contact IT or the instructor |
+| SharePoint site or list is not available in the action | Incorrect site address, insufficient SharePoint permissions, or connector/DLP restriction | Verify the supplied values and permissions with IT |
+| List columns do not appear in the action | Wrong list selected or connector metadata is stale | Reselect the approved list; if needed, remove and add the action again |
+| Create item reports a required-field error | A mandatory column was not mapped | Map all required columns exactly as shown in Task 3.4 |
+| Update item reports a required-field error | Required values were not mapped again | Map ID and every required list column as shown in Task 3.6 |
+| Outlook connection is unavailable | Connection creation is blocked or no approved connection reference is shared | Contact IT; do not use a personal account |
+| Agent does not find the workflow | Workflow was not saved, is in another environment or solution, is unavailable to the maker, or requires administrator activation | Confirm that the workflow is saved in the correct environment and solution. If activation is required, contact the instructor or IT administrator; do not publish the agent |
+| Agent runs without asking for confirmation | Tool confirmation is disabled or instructions were changed | Re-enable tool confirmation and restore the supplied instructions |
+| A failed email leaves a Pending item | Expected behavior in this lab | Review the failed flow run and delete the synthetic item only when instructed |
+
+# Appendix C – Notes for the instructor
+
+- The upstream task-notification lab already centers on an agent-triggered workflow and Outlook email. This customer adaptation adds SharePoint list persistence and removes any need for participants to use a Dataverse business table.
+- SharePoint is used for structured task records, not as an agent knowledge source in this lab.
+- The **Pending → Sent** design makes the successful path easy to verify and leaves a visible audit record when the email step fails.
+- Use each participant's own corporate mailbox as the recipient when company policy permits. Otherwise, provide a dedicated internal test mailbox.
+- Skip the controlled failure test when no safe failure-test value is approved.
+- Participants leave the agent as a draft. All agent validation occurs in the Copilot Studio **Test** pane, with no channel configuration.
+- User-interface labels can vary by tenant release. Preserve the required trigger, actions, fields, security settings, and action order even when the labels differ slightly.
